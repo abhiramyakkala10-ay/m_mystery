@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wait, Don't Trust Yourself</title>
+  <meta name="description" content="A psychological thriller experience. Make your choice carefully." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Special+Elite&family=Oswald:wght@300;400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #c0392b;
+      --dark-red: #922b21;
+      --bg: #f4f1ec;
+      --bg2: #eae6de;
+      --paper: #faf8f4;
+      --ink: #1a1714;
+      --ink2: #3d3730;
+      --muted: #8a7f73;
+      --border: rgba(26,23,20,0.15);
+      --accent: #c0392b;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Special Elite', cursive;
+      color: var(--ink);
+      user-select: none;
+      cursor: crosshair;
+    }
+
+    /* ========== INTRO SCREEN ========== */
+    #intro-screen {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: var(--paper);
+      z-index: 100;
+      transition: opacity 1.5s ease;
+    }
+    #intro-screen.fade-out { opacity: 0; pointer-events: none; }
+
+    .intro-eyebrow {
+      font-family: 'Special Elite', cursive;
+      font-size: 0.7rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .intro-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(2.4rem, 7vw, 5.5rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-align: center;
+      line-height: 1.0;
+      margin-bottom: 0.4em;
+    }
+    .intro-title .accent { color: var(--red); }
+
+    .intro-rule {
+      width: 60px; height: 2px;
+      background: var(--red);
+      margin: 1.5rem auto;
+    }
+
+    .intro-subtitle {
+      font-family: 'Crimson Text', serif;
+      font-style: italic;
+      font-size: clamp(1rem, 2.2vw, 1.4rem);
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 3rem;
+      max-width: 440px;
+      line-height: 1.6;
+    }
+
+    #start-btn {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--paper);
+      background: var(--ink);
+      border: none;
+      padding: 1rem 3.5rem;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.15s ease;
+    }
+    #start-btn:hover { background: var(--red); transform: translateY(-2px); }
+
+    .intro-warning {
+      margin-top: 2.5rem;
+      font-family: 'Crimson Text', serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-align: center;
+      opacity: 0.6;
+    }
+
+    /* ========== GAME SCREEN — LAYOUT ========== */
+    /*
+      LAYOUT (top → bottom):
+      ┌─────────────────────────────────────┐
+      │  [HUD ROW]  timer | case# | ammo    │ 70px
+      ├─────────────────────────────────────┤
+      │  [NARRATIVE STRIP]                  │ 60px
+      ├─────────────────────────────────────┤
+      │  [SUSPECTS ROW]  John | Doe         │ flex 1
+      ├─────────────────────────────────────┤
+      │  [INSTRUCTION]  Aim. Choose.        │ 40px
+      ├─────────────────────────────────────┤
+      │  [GUN AREA]                         │ 240px
+      └─────────────────────────────────────┘
+    */
+    #game-screen {
+      position: fixed; inset: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    /* Subtle paper texture */
+    #game-screen::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HUD ROW ── */
+    #hud-row {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 70px;
+      border-bottom: 1px solid var(--border);
+      background: var(--paper);
+      flex-shrink: 0;
+    }
+
+    .hud-case {
+      font-family: 'Special Elite', cursive;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    #timer-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .timer-label {
+      font-family: 'Special Elite', cursive;
+      font-size: 0.55rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .timer-value {
+      font-family: 'Oswald', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.05em;
+      line-height: 1;
+      transition: color 0.4s ease;
+    }
+    .timer-value.urgent { color: var(--red); animation: urgentPulse 0.5s ease-in-out infinite; }
+    .timer-value.done { color: #2e7d32; }
+
+    #ammo-display {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .ammo-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--ink);
+      transition: all 0.3s ease;
+    }
+    .ammo-dot.spent { background: var(--border); }
+
+    /* ── NARRATIVE STRIP ── */
+    #narrative-strip {
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+      padding: 0 2rem;
+    }
+    #narrative-text {
+      font-family: 'Crimson Text', serif;
+      font-style: italic;
+      font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+      color: var(--ink2);
+      text-align: center;
+      transition: opacity 0.5s ease;
+      max-width: 800px;
+    }
+
+    /* ── SUSPECTS ROW ── */
+    #suspects-area {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(3rem, 10vw, 10rem);
+      padding: 2rem 2rem 1.5rem;
+      min-height: 0;
+    }
+
+    .suspect-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: suspectFloat 4s ease-in-out infinite;
+      transition: transform 0.25s ease;
+    }
+    .suspect-card:nth-child(2) { animation-delay: -2s; }
+    .suspect-card:hover { transform: translateY(-6px); }
+    .suspect-card:hover .suspect-silhouette {
+      border-color: var(--red);
+      box-shadow: 0 8px 40px rgba(192,57,43,0.18);
+    }
+
+    .suspect-silhouette {
+      width: clamp(110px, 12vw, 180px);
+      height: clamp(200px, 38vh, 340px);
+      border: 1.5px solid var(--border);
+      border-radius: 3px 3px 0 0;
+      background: var(--ink);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    /* John — Detective silhouette (light body shapes on dark bg) */
+    .john-body {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 68% 10% at 50% 13%, #2a2520 98%, transparent 100%),
+        radial-gradient(ellipse 32% 18% at 50% 24%, #322b22 98%, transparent 100%),
+        radial-gradient(ellipse 78% 14% at 50% 43%, #2a2520 98%, transparent 100%),
+        radial-gradient(ellipse 58% 38% at 50% 65%, #252018 98%, transparent 100%),
+        radial-gradient(ellipse 38% 28% at 50% 88%, #1e1a12 98%, transparent 100%);
+    }
+    .john-body::before {
+      content: '';
+      position: absolute;
+      top: 6%; left: 50%;
+      transform: translateX(-50%);
+      width: 55%; height: 11%;
+      background: #1e1a12;
+      border-radius: 50% 50% 0 0;
+    }
+    .john-badge {
+      position: absolute;
+      bottom: 30%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px; height: 18px;
+      background: radial-gradient(circle, rgba(220,180,60,0.9), rgba(160,130,40,0.5));
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      animation: badgeGlow 2.5s ease-in-out infinite;
+    }
+
+    /* Doe — Civilian silhouette */
+    .doe-body {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 28% 18% at 50% 17%, #322b22 98%, transparent 100%),
+        radial-gradient(ellipse 65% 12% at 50% 37%, #2a2520 98%, transparent 100%),
+        radial-gradient(ellipse 52% 38% at 50% 62%, #252018 98%, transparent 100%),
+        radial-gradient(ellipse 36% 28% at 50% 88%, #1e1a12 98%, transparent 100%);
+    }
+
+    /* Name + role BELOW silhouette — never on top */
+    .suspect-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(1rem, 2.2vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--ink);
+      margin-top: 1rem;
+      text-align: center;
+    }
+    .suspect-role {
+      font-family: 'Crimson Text', serif;
+      font-style: italic;
+      font-size: clamp(0.75rem, 1.4vw, 1rem);
+      color: var(--muted);
+      margin-top: 0.15rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .shoot-btn {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      padding: 0.55rem 1.6rem;
+      border: 1.5px solid var(--ink2);
+      background: transparent;
+      color: var(--ink2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .shoot-btn:hover {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+    .shoot-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    /* Shot state */
+    .suspect-card.shot .suspect-silhouette {
+      filter: brightness(0.45) sepia(0.3);
+      border-color: rgba(192,57,43,0.4);
+    }
+    .suspect-card.shot .suspect-name { opacity: 0.35; }
+    .suspect-card.shot .suspect-role { opacity: 0.35; }
+
+    /* ── INSTRUCTION ROW ── */
+    #instruction-bar {
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+    }
+    .instruction-text {
+      font-family: 'Special Elite', cursive;
+      font-size: 0.7rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── GUN AREA ── */
+    #gun-area {
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+      height: 240px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      background: linear-gradient(to top, rgba(26,23,20,0.06) 0%, transparent 100%);
+    }
+    .gun-svg {
+      width: min(360px, 70vw);
+      margin-bottom: -10px;
+      filter: drop-shadow(0 -6px 24px rgba(26,23,20,0.12));
+    }
+
+    /* ========== YOURSELF MODAL OVERLAY ========== */
+    /* Full-screen backdrop with gaussian blur — appears over everything */
+    #yourself-overlay {
+      position: fixed; inset: 0;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+      /* Gaussian blur backdrop */
+      backdrop-filter: blur(14px) brightness(0.92);
+      -webkit-backdrop-filter: blur(14px) brightness(0.92);
+      background: rgba(244,241,236,0.55);
+    }
+    #yourself-overlay.revealed {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #yourself-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: scale(0.85) translateY(20px);
+      opacity: 0;
+      transition: transform 0.7s cubic-bezier(0.34,1.56,0.64,1) 0.2s, opacity 0.7s ease 0.2s;
+    }
+    #yourself-overlay.revealed #yourself-card {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+    }
+
+    .yourself-silhouette {
+      width: clamp(130px, 14vw, 200px);
+      height: clamp(240px, 42vh, 360px);
+      border: 2px solid var(--red);
+      border-radius: 3px 3px 0 0;
+      background: var(--ink);
+      position: relative;
+      overflow: visible;
+      box-shadow: 0 0 60px rgba(192,57,43,0.25), 0 20px 60px rgba(0,0,0,0.15);
+      animation: yourselfPulse 1.8s ease-in-out infinite;
+    }
+    .yourself-body {
+      position: absolute; inset: 0;
+      overflow: hidden;
+      border-radius: 2px 2px 0 0;
+      background:
+        radial-gradient(ellipse 28% 18% at 50% 17%, #3d2a20 98%, transparent 100%),
+        radial-gradient(ellipse 62% 12% at 50% 37%, #322520 98%, transparent 100%),
+        radial-gradient(ellipse 50% 38% at 50% 62%, #281e18 98%, transparent 100%),
+        radial-gradient(ellipse 34% 28% at 50% 88%, #201810 98%, transparent 100%);
+    }
+    .yourself-body::before {
+      content: '?';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(3rem, 7vw, 5rem);
+      font-weight: 700;
+      color: rgba(192,57,43,0.85);
+      animation: questionPulse 1.2s ease-in-out infinite;
+    }
+    .pulse-ring {
+      position: absolute;
+      inset: -12px;
+      border: 1.5px solid rgba(192,57,43,0.4);
+      border-radius: 4px;
+      animation: pulseRing 1.8s ease-out infinite;
+    }
+    .pulse-ring-2 {
+      position: absolute;
+      inset: -24px;
+      border: 1px solid rgba(192,57,43,0.2);
+      border-radius: 5px;
+      animation: pulseRing 1.8s ease-out 0.4s infinite;
+    }
+
+    #yourself-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(1.1rem, 2.5vw, 1.8rem);
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-top: 1.2rem;
+    }
+    #yourself-role {
+      font-family: 'Crimson Text', serif;
+      font-style: italic;
+      color: var(--ink2);
+      font-size: clamp(0.8rem, 1.6vw, 1.05rem);
+      margin-top: 0.2rem;
+      margin-bottom: 0.3rem;
+    }
+    #yourself-reveal-text {
+      font-family: 'Crimson Text', serif;
+      font-style: italic;
+      font-size: clamp(0.8rem, 1.5vw, 1rem);
+      color: var(--muted);
+      text-align: center;
+      max-width: 320px;
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+    #btn-yourself {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      padding: 0.8rem 2.5rem;
+      border: 2px solid var(--red);
+      background: transparent;
+      color: var(--red);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      animation: btnGlow 1.8s ease-in-out infinite;
+    }
+    #btn-yourself:hover {
+      background: var(--red);
+      color: #fff;
+    }
+
+    /* ========== END SCREENS ========== */
+    #end-screen {
+      position: fixed; inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      text-align: center;
+      padding: 2rem;
+      backdrop-filter: blur(20px) brightness(0.9);
+      -webkit-backdrop-filter: blur(20px) brightness(0.9);
+    }
+    #end-screen.show { display: flex; }
+
+    #end-screen.police-kill {
+      background: rgba(255,248,245,0.88);
+    }
+    #end-screen.case-solved {
+      background: rgba(245,249,245,0.88);
+    }
+
+    .end-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      padding: 3rem 4rem;
+      max-width: 580px;
+      width: 90%;
+      box-shadow: 0 20px 80px rgba(26,23,20,0.12);
+      animation: fadeInUp 0.6s ease both;
+    }
+
+    .end-icon {
+      font-size: 3.5rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+    .end-rule {
+      width: 40px; height: 2px;
+      margin: 1.2rem auto;
+    }
+    .end-rule.red { background: var(--red); }
+    .end-rule.green { background: #2e7d32; }
+
+    .end-headline {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(1.6rem, 4vw, 2.8rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .end-headline.red { color: var(--red); }
+    .end-headline.green { color: #2e7d32; }
+
+    .end-body {
+      font-family: 'Crimson Text', serif;
+      font-style: italic;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      color: var(--ink2);
+      line-height: 1.8;
+      margin-bottom: 1.2rem;
+    }
+    .end-quote {
+      font-family: 'Crimson Text', serif;
+      font-size: clamp(0.8rem, 1.6vw, 1rem);
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    #restart-btn {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: transparent;
+      border: 1.5px solid var(--ink);
+      padding: 0.7rem 2rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    #restart-btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    /* ========== MUZZLE FLASH ========== */
+    #muzzle-flash {
+      position: fixed; inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1000;
+      transition: opacity 0.04s ease;
+    }
+    #muzzle-flash.flash { opacity: 0.85; }
+
+    /* Blood splatter overlay */
+    #blood-overlay {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+      background:
+        radial-gradient(ellipse 40% 30% at 15% 25%, rgba(192,57,43,0.25) 0%, transparent 70%),
+        radial-gradient(ellipse 30% 25% at 80% 15%, rgba(192,57,43,0.2) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 50% 5%, rgba(192,57,43,0.18) 0%, transparent 70%);
+    }
+    #blood-overlay.show { opacity: 1; }
+
+    /* Crosshair */
+    #crosshair {
+      position: fixed;
+      top: 0; left: 0;
+      width: 36px; height: 36px;
+      pointer-events: none;
+      z-index: 500;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Decorative corners */
+    .corner-deco {
+      position: fixed;
+      width: 50px; height: 50px;
+      border-color: rgba(26,23,20,0.12);
+      border-style: solid;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .corner-deco.tl { top: 16px; left: 16px; border-width: 1.5px 0 0 1.5px; }
+    .corner-deco.tr { top: 16px; right: 16px; border-width: 1.5px 1.5px 0 0; }
+    .corner-deco.bl { bottom: 16px; left: 16px; border-width: 0 0 1.5px 1.5px; }
+    .corner-deco.br { bottom: 16px; right: 16px; border-width: 0 1.5px 1.5px 0; }
+
+    /* Rain */
+    .rain-container {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.12;
+      z-index: 1;
+    }
+    .raindrop {
+      position: absolute; top: -10px;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, rgba(26,23,20,0.5));
+      animation: fall linear infinite;
+    }
+
+    /* ========== KEYFRAMES ========== */
+    @keyframes suspectFloat {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes badgeGlow {
+      0%,100% { filter: brightness(1); }
+      50% { filter: brightness(1.8) drop-shadow(0 0 5px gold); }
+    }
+    @keyframes yourselfPulse {
+      0%,100% { box-shadow: 0 0 30px rgba(192,57,43,0.2), 0 20px 60px rgba(0,0,0,0.12); }
+      50% { box-shadow: 0 0 55px rgba(192,57,43,0.45), 0 20px 70px rgba(0,0,0,0.18); }
+    }
+    @keyframes questionPulse {
+      0%,100% { opacity: 0.6; transform: translate(-50%,-50%) scale(1); }
+      50% { opacity: 1; transform: translate(-50%,-50%) scale(1.12); }
+    }
+    @keyframes btnGlow {
+      0%,100% { box-shadow: none; }
+      50% { box-shadow: 0 0 20px rgba(192,57,43,0.35); }
+    }
+    @keyframes urgentPulse {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+    @keyframes fall {
+      to { transform: translateY(110vh) translateX(-8px); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cameraShake {
+      0%,100% { transform: translate(0,0) rotate(0deg); }
+      15% { transform: translate(-4px, 2px) rotate(-0.4deg); }
+      30% { transform: translate(4px, -2px) rotate(0.4deg); }
+      45% { transform: translate(-2px, 3px) rotate(-0.2deg); }
+      60% { transform: translate(2px, -1px) rotate(0.2deg); }
+    }
+
+    /* ========== GUN WRAPPER — rotation pivot ========== */
+    /* The gun points straight up by default (barrel at top).
+       We rotate around the grip center at bottom-center of SVG. */
+    #gun-wrapper {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      /* transform-origin is relative to gun-area;
+         we set it on the wrapper child instead */
+    }
+    #gun-pivot {
+      position: relative;
+      /* Rotate around the grip (bottom-center of SVG) */
+      transform-origin: 50% 100%;
+      transition: transform 0.08s linear;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    /* Muzzle flash at barrel tip */
+    #barrel-flash {
+      position: absolute;
+      /* barrel tip is near top-center of SVG (~180px x, ~90px y in 360x250 viewBox) */
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%) translateY(-50%);
+      width: 60px;
+      height: 60px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 20;
+    }
+    #barrel-flash.pop {
+      animation: muzzlePop 0.14s ease-out forwards;
+    }
+    @keyframes muzzlePop {
+      0%   { opacity: 1; transform: translateX(-50%) translateY(-50%) scale(0.4); }
+      40%  { opacity: 1; transform: translateX(-50%) translateY(-50%) scale(1.2); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-60%) scale(0.8); }
+    }
+
+    /* Bullet trail line */
+    #bullet-trail {
+      position: fixed;
+      pointer-events: none;
+      z-index: 400;
+      opacity: 0;
+    }
+    #bullet-trail.fire {
+      animation: trailFade 0.25s ease-out forwards;
+    }
+    @keyframes trailFade {
+      0%   { opacity: 0.8; }
+      100% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- MUZZLE FLASH -->
+<div id="muzzle-flash"></div>
+<!-- BLOOD -->
+<div id="blood-overlay"></div>
+<!-- RAIN -->
+<div class="rain-container" id="rain"></div>
+<!-- CORNERS -->
+<div class="corner-deco tl"></div>
+<div class="corner-deco tr"></div>
+<div class="corner-deco bl"></div>
+<div class="corner-deco br"></div>
+
+<!-- CUSTOM CROSSHAIR -->
+<svg id="crosshair" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="18" cy="18" r="14" stroke="rgba(26,23,20,0.4)" stroke-width="1"/>
+  <circle cx="18" cy="18" r="2" fill="rgba(26,23,20,0.6)"/>
+  <line x1="18" y1="2" x2="18" y2="9" stroke="rgba(26,23,20,0.4)" stroke-width="1"/>
+  <line x1="18" y1="27" x2="18" y2="34" stroke="rgba(26,23,20,0.4)" stroke-width="1"/>
+  <line x1="2" y1="18" x2="9" y2="18" stroke="rgba(26,23,20,0.4)" stroke-width="1"/>
+  <line x1="27" y1="18" x2="34" y2="18" stroke="rgba(26,23,20,0.4)" stroke-width="1"/>
+</svg>
+
+<!-- ========== INTRO SCREEN ========== -->
+<div id="intro-screen">
+  <p class="intro-eyebrow">Case File #0713 — Classified</p>
+  <h1 class="intro-title">Wait,<br /><span class="accent">Don't Trust</span><br />Yourself</h1>
+  <div class="intro-rule"></div>
+  <p class="intro-subtitle">A gun. Two suspects. Two minutes.<br/>The truth is not where you think.</p>
+  <button id="start-btn" onclick="startGame()">▸ Enter the scene</button>
+  <p class="intro-warning">⚠ Mature themes — fictional scenario — no actual harm depicted</p>
+</div>
+
+<!-- ========== GAME SCREEN ========== -->
+<div id="game-screen">
+
+  <!-- HUD ROW -->
+  <div id="hud-row">
+    <div class="hud-case">Case #0713 — Classified</div>
+
+    <div id="timer-display">
+      <div class="timer-label">Time Remaining</div>
+      <div class="timer-value" id="timer-val">2:00</div>
+    </div>
+
+    <div id="ammo-display">
+      <div class="ammo-dot" id="ammo-1"></div>
+      <div class="ammo-dot" id="ammo-2"></div>
+      <div class="ammo-dot" id="ammo-3"></div>
+      <div class="ammo-dot" id="ammo-4"></div>
+      <div class="ammo-dot" id="ammo-5"></div>
+      <div class="ammo-dot" id="ammo-6"></div>
+    </div>
+  </div>
+
+  <!-- NARRATIVE STRIP -->
+  <div id="narrative-strip">
+    <p id="narrative-text">The fog thickens. Two figures stand before you in the pale amber light.</p>
+  </div>
+
+  <!-- SUSPECTS ROW -->
+  <div id="suspects-area">
+
+    <!-- JOHN -->
+    <div class="suspect-card" id="card-john">
+      <div class="suspect-silhouette">
+        <div class="john-body"></div>
+        <div class="john-badge"></div>
+      </div>
+      <div class="suspect-name">John</div>
+      <div class="suspect-role">The Detective</div>
+      <button class="shoot-btn" id="btn-john" onclick="shoot('john')">▸ Shoot</button>
+    </div>
+
+    <!-- DOE -->
+    <div class="suspect-card" id="card-doe">
+      <div class="suspect-silhouette">
+        <div class="doe-body"></div>
+      </div>
+      <div class="suspect-name">Doe</div>
+      <div class="suspect-role">The Civilian</div>
+      <button class="shoot-btn" id="btn-doe" onclick="shoot('doe')">▸ Shoot</button>
+    </div>
+
+  </div>
+
+  <!-- INSTRUCTION ROW -->
+  <div id="instruction-bar">
+    <span class="instruction-text">Aim. Choose.</span>
+  </div>
+
+  <!-- GUN AREA -->
+  <div id="gun-area">
+    <div id="gun-wrapper">
+    <div id="gun-pivot">
+    <!-- Muzzle flash at barrel tip -->
+    <div id="barrel-flash">
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- star burst -->
+        <circle cx="30" cy="30" r="12" fill="rgba(255,200,80,0.95)"/>
+        <circle cx="30" cy="30" r="7" fill="rgba(255,240,180,1)"/>
+        <line x1="30" y1="4" x2="30" y2="16" stroke="rgba(255,200,80,0.8)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="30" y1="44" x2="30" y2="56" stroke="rgba(255,200,80,0.8)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="4" y1="30" x2="16" y2="30" stroke="rgba(255,200,80,0.8)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="44" y1="30" x2="56" y2="30" stroke="rgba(255,200,80,0.8)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="11" y1="11" x2="19" y2="19" stroke="rgba(255,200,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="41" y1="41" x2="49" y2="49" stroke="rgba(255,200,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="49" y1="11" x2="41" y2="19" stroke="rgba(255,200,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="11" y1="49" x2="19" y2="41" stroke="rgba(255,200,80,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <svg class="gun-svg" viewBox="0 0 360 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Left hand -->
+      <ellipse cx="112" cy="225" rx="75" ry="42" fill="#c8b89a"/>
+      <ellipse cx="86" cy="214" rx="19" ry="13" fill="#c0af95"/>
+      <ellipse cx="69" cy="208" rx="17" ry="12" fill="#c0af95"/>
+      <ellipse cx="58" cy="218" rx="16" ry="11" fill="#c0af95"/>
+      <ellipse cx="66" cy="232" rx="18" ry="12" fill="#c0af95"/>
+      <!-- Knuckle shading -->
+      <ellipse cx="86" cy="211" rx="8" ry="4" fill="rgba(0,0,0,0.06)"/>
+      <ellipse cx="69" cy="205" rx="7" ry="3" fill="rgba(0,0,0,0.06)"/>
+      <!-- Right hand -->
+      <ellipse cx="248" cy="225" rx="75" ry="42" fill="#c8b89a"/>
+      <ellipse cx="274" cy="214" rx="19" ry="13" fill="#c0af95"/>
+      <ellipse cx="291" cy="208" rx="17" ry="12" fill="#c0af95"/>
+      <ellipse cx="302" cy="218" rx="16" ry="11" fill="#c0af95"/>
+      <ellipse cx="294" cy="232" rx="18" ry="12" fill="#c0af95"/>
+      <ellipse cx="274" cy="211" rx="8" ry="4" fill="rgba(0,0,0,0.06)"/>
+      <ellipse cx="291" cy="205" rx="7" ry="3" fill="rgba(0,0,0,0.06)"/>
+      <!-- Gun grip -->
+      <rect x="150" y="158" width="60" height="88" rx="8" fill="#2c2c2c"/>
+      <rect x="155" y="163" width="50" height="79" rx="6" fill="#333"/>
+      <!-- Trigger guard -->
+      <path d="M160 198 Q180 228 200 198" stroke="#404040" stroke-width="3.5" fill="none"/>
+      <!-- Trigger -->
+      <rect x="172" y="200" width="7" height="20" rx="2.5" fill="#4a4a4a"/>
+      <!-- Slide -->
+      <rect x="136" y="116" width="88" height="48" rx="5" fill="#2e2e2e"/>
+      <rect x="140" y="120" width="80" height="40" rx="4" fill="#353535"/>
+      <!-- Barrel -->
+      <rect x="157" y="96" width="46" height="28" rx="4" fill="#282828"/>
+      <rect x="168" y="90" width="24" height="14" rx="3" fill="#222"/>
+      <!-- Barrel hole -->
+      <ellipse cx="180" cy="92" rx="8" ry="5" fill="#111"/>
+      <ellipse cx="180" cy="92" rx="4" ry="2.5" fill="#060606"/>
+      <!-- Front sight -->
+      <rect x="208" y="114" width="10" height="8" rx="1.5" fill="#444"/>
+      <!-- Rear sight -->
+      <rect x="140" y="114" width="8" height="8" rx="1.5" fill="#444"/>
+      <!-- Hammer -->
+      <rect x="183" y="148" width="14" height="18" rx="3" fill="#383838"/>
+      <!-- Grip texture -->
+      <line x1="156" y1="178" x2="204" y2="178" stroke="#2a2a2a" stroke-width="2"/>
+      <line x1="156" y1="186" x2="204" y2="186" stroke="#2a2a2a" stroke-width="2"/>
+      <line x1="156" y1="194" x2="204" y2="194" stroke="#2a2a2a" stroke-width="2"/>
+      <line x1="156" y1="202" x2="204" y2="202" stroke="#2a2a2a" stroke-width="2"/>
+      <line x1="156" y1="210" x2="204" y2="210" stroke="#2a2a2a" stroke-width="2"/>
+      <line x1="156" y1="218" x2="204" y2="218" stroke="#2a2a2a" stroke-width="2"/>
+      <!-- Metal sheen highlight -->
+      <rect x="140" y="121" width="4" height="38" rx="2" fill="rgba(255,255,255,0.07)"/>
+      <rect x="146" y="121" width="2" height="38" rx="1" fill="rgba(255,255,255,0.04)"/>
+    </svg>
+    </div><!-- /gun-pivot -->
+    </div><!-- /gun-wrapper -->
+  </div>
+
+</div>
+
+<!-- Bullet trail SVG (appended to body, absolute positioned) -->
+<svg id="bullet-trail" width="2" height="0" style="position:fixed;top:0;left:0;">
+  <line id="bullet-line" x1="0" y1="0" x2="0" y2="0" stroke="rgba(255,200,80,0.7)" stroke-width="2"/>
+</svg>
+
+<!-- ========== YOURSELF OVERLAY (gaussian blur modal) ========== -->
+<div id="yourself-overlay">
+  <div id="yourself-card">
+    <div class="yourself-silhouette">
+      <div class="yourself-body"></div>
+      <div class="pulse-ring"></div>
+      <div class="pulse-ring-2"></div>
+    </div>
+    <div id="yourself-name">Yourself</div>
+    <div id="yourself-role">The Killer</div>
+    <p id="yourself-reveal-text">The truth was always watching you. It wore your face.</p>
+    <button id="btn-yourself" onclick="solveCase()">▸ I am the killer</button>
+  </div>
+</div>
+
+<!-- ========== END SCREEN ========== -->
+<div id="end-screen">
+  <div class="end-card">
+    <span class="end-icon" id="end-icon"></span>
+    <h2 class="end-headline" id="end-headline"></h2>
+    <div class="end-rule" id="end-rule"></div>
+    <p class="end-body" id="end-body"></p>
+    <p class="end-quote" id="end-quote"></p>
+    <button id="restart-btn" onclick="restartGame()">↩ Try again</button>
+  </div>
+</div>
+
+<script>
+  // =================== STATE ===================
+  let gameActive = false;
+  let timerInterval = null;
+  let secondsLeft = 120;
+  let thirdRevealed = false;
+  let shotsLeft = 6;
+  let narrativeTimeout = null;
+  let gameEnded = false;
+  let narrativeIdx = 0;
+
+  // =================== RAIN ===================
+  function createRain() {
+    const container = document.getElementById('rain');
+    for (let i = 0; i < 60; i++) {
+      const drop = document.createElement('div');
+      drop.className = 'raindrop';
+      drop.style.left = Math.random() * 100 + 'vw';
+      drop.style.height = (Math.random() * 22 + 8) + 'px';
+      drop.style.animationDuration = (Math.random() * 0.6 + 0.45) + 's';
+      drop.style.animationDelay = (Math.random() * 2.5) + 's';
+      container.appendChild(drop);
+    }
+  }
+
+  // =================== CROSSHAIR + GUN TRACKING ===================
+  // The gun SVG: barrel tip is at approx (180, 92) in 360x250 viewBox.
+  // Rendered SVG width ~360px, height ~250px.
+  // gun-pivot rotates around its bottom-center (transform-origin: 50% 100%).
+  // Default orientation = pointing straight UP.
+  // Angle 0 = up. We rotate so barrel always aims at cursor.
+
+  let mouseX = window.innerWidth / 2;
+  let mouseY = window.innerHeight / 2;
+  let currentGunAngle = 0;
+  let gunRafId = null;
+
+  document.addEventListener('mousemove', (e) => {
+    const ch = document.getElementById('crosshair');
+    ch.style.left = e.clientX + 'px';
+    ch.style.top = e.clientY + 'px';
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  });
+
+  function updateGunRotation() {
+    const pivot = document.getElementById('gun-pivot');
+    if (!pivot) { gunRafId = requestAnimationFrame(updateGunRotation); return; }
+
+    // Get the pivot element's bounding rect — pivot origin is bottom-center
+    const rect = pivot.getBoundingClientRect();
+    const originX = rect.left + rect.width / 2;   // horizontal center
+    const originY = rect.bottom;                   // bottom of the pivot
+
+    // Vector from pivot origin to cursor
+    const dx = mouseX - originX;
+    const dy = mouseY - originY;   // positive = cursor is below origin
+
+    // atan2 gives angle from positive X axis; we want 0° = pointing up
+    // "up" from the pivot means dy is negative, so we flip
+    let angleDeg = Math.atan2(dx, -dy) * (180 / Math.PI);
+
+    // Clamp so the gun can't swing more than ±65° from straight up
+    // (prevents weird flipping when cursor is below the gun)
+    angleDeg = Math.max(-65, Math.min(65, angleDeg));
+
+    // Smooth interpolation toward target
+    const diff = angleDeg - currentGunAngle;
+    currentGunAngle += diff * 0.18;
+
+    pivot.style.transform = `rotate(${currentGunAngle}deg)`;
+    gunRafId = requestAnimationFrame(updateGunRotation);
+  }
+  updateGunRotation();
+
+  // =================== START ===================
+  function startGame() {
+    const intro = document.getElementById('intro-screen');
+    intro.classList.add('fade-out');
+    setTimeout(() => {
+      intro.style.display = 'none';
+      const game = document.getElementById('game-screen');
+      game.style.display = 'flex';
+      createRain();
+      gameActive = true;
+      startTimer();
+      updateNarrative();
+    }, 1500);
+  }
+
+  // =================== TIMER ===================
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      if (!gameActive || gameEnded) return;
+      secondsLeft--;
+      updateTimerDisplay();
+      if (secondsLeft <= 30 && secondsLeft > 0) {
+        document.getElementById('timer-val').classList.add('urgent');
+      }
+      if (secondsLeft <= 0) {
+        clearInterval(timerInterval);
+        revealThirdSuspect();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    const mins = Math.floor(secondsLeft / 60);
+    const secs = secondsLeft % 60;
+    document.getElementById('timer-val').textContent =
+      `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  // =================== NARRATIVES ===================
+  const narratives = [
+    "The fog thickens. Two figures stand before you in the pale amber light.",
+    "Your hands are steady. Your heart is not.",
+    "One of them is guilty. Or is it neither?",
+    "The rain washes away truth. The clock does not forgive.",
+    "You feel eyes on the back of your neck.",
+    "Every second you wait, the killer breathes free.",
+    "The gun grows heavier. Your conscience, heavier still.",
+    "Look closer. The answer may not be who you think.",
+  ];
+
+  function updateNarrative() {
+    if (gameEnded) return;
+    const el = document.getElementById('narrative-text');
+    el.style.opacity = 0;
+    setTimeout(() => {
+      el.textContent = narratives[narrativeIdx % narratives.length];
+      el.style.transition = 'opacity 0.8s ease';
+      el.style.opacity = 1;
+      narrativeIdx++;
+    }, 400);
+    narrativeTimeout = setTimeout(updateNarrative, 6500);
+  }
+
+  // =================== SHOOT ===================
+  function shoot(target) {
+    if (gameEnded) return;
+    if (shotsLeft <= 0) return;
+
+    shotsLeft--;
+    const ammoIdx = 6 - shotsLeft;
+    const ammoEl = document.getElementById('ammo-' + ammoIdx);
+    if (ammoEl) ammoEl.classList.add('spent');
+
+    playGunshot();
+    triggerMuzzleFlash();
+    shakeScreen();
+
+    const card = document.getElementById('card-' + target);
+    card.classList.add('shot');
+    const btn = document.getElementById('btn-' + target);
+    btn.disabled = true;
+    btn.textContent = '✕ Shot';
+
+    const johnShot = document.getElementById('card-john').classList.contains('shot');
+    const doeShot = document.getElementById('card-doe').classList.contains('shot');
+
+    setTimeout(() => {
+      if (johnShot && doeShot && !thirdRevealed) {
+        endGame('police');
+      } else if (!thirdRevealed) {
+        showInnocentWarning(target);
+      }
+    }, 350);
+  }
+
+  function showInnocentWarning(target) {
+    const el = document.getElementById('narrative-text');
+    el.style.opacity = 0;
+    setTimeout(() => {
+      const names = { john: 'John', doe: 'Doe' };
+      el.textContent = `${names[target]} falls. An innocent. The silence is unbearable.`;
+      el.style.transition = 'opacity 0.6s ease';
+      el.style.opacity = 1;
+    }, 350);
+    setTimeout(() => { if (!gameEnded) updateNarrative(); }, 5000);
+  }
+
+  // =================== MUZZLE FLASH + BARREL FLASH ===================
+  function triggerMuzzleFlash() {
+    // Full-screen white flash
+    const flash = document.getElementById('muzzle-flash');
+    flash.classList.add('flash');
+    setTimeout(() => flash.classList.remove('flash'), 70);
+
+    // Barrel-tip star burst
+    const bf = document.getElementById('barrel-flash');
+    bf.classList.remove('pop');
+    void bf.offsetWidth; // reflow to restart animation
+    bf.classList.add('pop');
+    setTimeout(() => bf.classList.remove('pop'), 160);
+
+    // Bullet trail from barrel to cursor
+    fireBulletTrail();
+  }
+
+  function fireBulletTrail() {
+    const pivot = document.getElementById('gun-pivot');
+    if (!pivot) return;
+    const rect = pivot.getBoundingClientRect();
+    // Barrel tip world position: roughly at top-center of the gun pivot
+    // barrel-flash is positioned at top center of gun-pivot
+    const bf = document.getElementById('barrel-flash');
+    const bfRect = bf.getBoundingClientRect();
+    const startX = bfRect.left + bfRect.width / 2;
+    const startY = bfRect.top + bfRect.height / 2;
+
+    const trail = document.getElementById('bullet-trail');
+    const line = document.getElementById('bullet-line');
+
+    // Set SVG to span the whole viewport
+    trail.style.left = '0';
+    trail.style.top = '0';
+    trail.setAttribute('width', window.innerWidth);
+    trail.setAttribute('height', window.innerHeight);
+    line.setAttribute('x1', startX);
+    line.setAttribute('y1', startY);
+    line.setAttribute('x2', mouseX);
+    line.setAttribute('y2', mouseY);
+
+    trail.classList.remove('fire');
+    void trail.offsetWidth;
+    trail.classList.add('fire');
+    setTimeout(() => trail.classList.remove('fire'), 280);
+  }
+
+  // =================== GUNSHOT SOUND (Web Audio API) ===================
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  function playGunshot() {
+    try {
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+
+      // ── 1. Noise burst (body of shot) ──
+      const bufferSize = ctx.sampleRate * 0.18;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.6);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      // Bandpass filter to shape the "crack"
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(800, now);
+      bp.frequency.exponentialRampToValueAtTime(120, now + 0.18);
+      bp.Q.value = 0.7;
+
+      // High-shelf boost for snap
+      const hs = ctx.createBiquadFilter();
+      hs.type = 'highshelf';
+      hs.frequency.value = 3000;
+      hs.gain.value = 10;
+
+      const gainNode = ctx.createGain();
+      gainNode.gain.setValueAtTime(3.2, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+      noise.connect(bp);
+      bp.connect(hs);
+      hs.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.22);
+
+      // ── 2. Low thump (body resonance) ──
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+
+      const oscGain = ctx.createGain();
+      oscGain.gain.setValueAtTime(2.5, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+      osc.connect(oscGain);
+      oscGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+
+      // ── 3. Sharp click transient ──
+      const clickBuf = ctx.createBuffer(1, 512, ctx.sampleRate);
+      const clickData = clickBuf.getChannelData(0);
+      for (let i = 0; i < 512; i++) clickData[i] = (Math.random() * 2 - 1) * (1 - i / 512);
+      const click = ctx.createBufferSource();
+      click.buffer = clickBuf;
+      const clickGain = ctx.createGain();
+      clickGain.gain.setValueAtTime(4, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
+      click.connect(clickGain);
+      clickGain.connect(ctx.destination);
+      click.start(now);
+
+    } catch(e) { /* audio not supported */ }
+  }
+
+  function shakeScreen() {
+    const gs = document.getElementById('game-screen');
+    gs.style.animation = 'cameraShake 0.28s ease';
+    setTimeout(() => gs.style.animation = '', 300);
+  }
+
+  // =================== THIRD REVEAL ===================
+  function revealThirdSuspect() {
+    if (gameEnded) return;
+    thirdRevealed = true;
+    clearTimeout(narrativeTimeout);
+
+    const tv = document.getElementById('timer-val');
+    tv.classList.remove('urgent');
+    tv.classList.add('done');
+    tv.textContent = '0:00';
+
+    const el = document.getElementById('narrative-text');
+    el.style.opacity = 0;
+    setTimeout(() => {
+      el.textContent = "The timer dies. What remains is the one truth you feared most.";
+      el.style.opacity = 1;
+    }, 400);
+
+    // Show the blurred overlay + yourself card after a beat
+    setTimeout(() => {
+      document.getElementById('yourself-overlay').classList.add('revealed');
+    }, 1800);
+  }
+
+  // =================== SOLVE ===================
+  function solveCase() {
+    if (gameEnded) return;
+    gameEnded = true;
+    triggerMuzzleFlash();
+    setTimeout(() => {
+      document.getElementById('yourself-overlay').style.display = 'none';
+      const screen = document.getElementById('end-screen');
+      screen.classList.add('show', 'case-solved');
+      document.getElementById('end-icon').textContent = '🔍';
+      document.getElementById('end-headline').textContent = 'Case Closed';
+      document.getElementById('end-headline').className = 'end-headline green';
+      document.getElementById('end-rule').className = 'end-rule green';
+      document.getElementById('end-body').innerHTML =
+        'You looked inward when the clock ran dry.<br/>The killer was never in front of you.<br/><br/><strong>It was you. It was always you.</strong>';
+      document.getElementById('end-quote').textContent =
+        '"The most dangerous criminal is the one who never suspects themselves."';
+    }, 250);
+  }
+
+  // =================== POLICE END ===================
+  function endGame(type) {
+    gameEnded = true;
+    gameActive = false;
+    clearInterval(timerInterval);
+
+    if (type === 'police') {
+      document.getElementById('blood-overlay').classList.add('show');
+      setTimeout(() => {
+        const screen = document.getElementById('end-screen');
+        screen.classList.add('show', 'police-kill');
+        document.getElementById('end-icon').textContent = '🚔';
+        document.getElementById('end-headline').textContent = 'You Were Wrong';
+        document.getElementById('end-headline').className = 'end-headline red';
+        document.getElementById('end-rule').className = 'end-rule red';
+        document.getElementById('end-body').innerHTML =
+          'You chose the innocent ones.<br/>The police closed in — swift and merciless.<br/><br/><strong>The police killed you.</strong>';
+        document.getElementById('end-quote').textContent =
+          '"Patience is not weakness. Sometimes it is the only path to truth."';
+      }, 1100);
+    }
+  }
+
+  // =================== RESTART ===================
+  function restartGame() {
+    gameEnded = false;
+    gameActive = false;
+    thirdRevealed = false;
+    shotsLeft = 6;
+    secondsLeft = 120;
+    narrativeIdx = 0;
+    clearInterval(timerInterval);
+    clearTimeout(narrativeTimeout);
+
+    document.getElementById('end-screen').classList.remove('show', 'case-solved', 'police-kill');
+    document.getElementById('blood-overlay').classList.remove('show');
+    const tv = document.getElementById('timer-val');
+    tv.classList.remove('urgent', 'done');
+    tv.textContent = '2:00';
+
+    ['john','doe'].forEach(t => {
+      document.getElementById('card-' + t).classList.remove('shot');
+      const btn = document.getElementById('btn-' + t);
+      btn.textContent = '▸ Shoot';
+      btn.disabled = false;
+    });
+
+    const yo = document.getElementById('yourself-overlay');
+    yo.classList.remove('revealed');
+    yo.style.display = '';
+
+    for (let i = 1; i <= 6; i++) {
+      document.getElementById('ammo-' + i).classList.remove('spent');
+    }
+
+    gameActive = true;
+    startTimer();
+    updateNarrative();
+  }
+</script>
+</body>
+</html>
